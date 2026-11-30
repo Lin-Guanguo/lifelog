@@ -25,6 +25,7 @@ body {
   font-family: system-ui, "Noto Sans SC", "PingFang SC", sans-serif;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+  touch-action: pan-x pan-y; /* no pinch or double-tap zoom of the page; the photo viewer zooms by itself */
 }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -48,14 +49,15 @@ button:disabled { opacity: .45; cursor: default; }
 
 .daypill { display: table; margin: 14px auto 6px; font-size: 12px; color: var(--muted); background: var(--chip); padding: 4px 10px; border-radius: 999px; }
 .entry {
-  display: flex; gap: 12px; align-items: baseline; padding: 7px 6px; border-radius: 10px;
+  display: flex; gap: 12px; align-items: flex-start; padding: 7px 6px; border-radius: 10px;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.entry time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 40px; flex-shrink: 0; }
+/* The time sits at the entry's top, on a line as tall as the text's first line (also when the entry starts with photos). */
+.entry time { font-size: 13px; line-height: calc(16px * 1.45); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 40px; flex-shrink: 0; }
 /* Seconds (entries from the last hour) go on a small line under HH:MM, so the time column keeps its width. */
 .entry time .sec { display: block; font-size: 10px; line-height: 1.2; opacity: .8; }
 .entry .text { margin: 0; font-size: 16px; line-height: 1.45; flex-grow: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .entry.selected { background: var(--accent-soft); }
 .entry input[type=checkbox] { align-self: center; }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; flex-shrink: 0; }

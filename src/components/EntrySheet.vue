@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useBackHandler } from '../back'
+import { copyText, copyToInput, showNotice } from '../compose'
 import type { LogRecord } from '../data/records'
 import { dateOf, formatHours, timeOf } from '../format'
 import { t } from '../i18n'
+import { textOf } from '../media/content'
 import { db, locateEntry, logChanged, openScreen, retentionHours } from '../store'
 import AppIcon from './AppIcon.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -11,11 +13,11 @@ import EntryContent from './EntryContent.vue'
 
 const SWIPE_PX = 60
 
-const props = defineProps<{ record: LogRecord }>()
+const props = defineProps<{ record: LogRecord; startExpanded?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 // The sheet slides out before the parent unmounts it (emit on after-leave).
 const shown = ref(true)
-const expanded = ref(false)
+const expanded = ref(props.startExpanded)
 const confirming = ref(false)
 const dragY = ref(0)
 useBackHandler(() => {
@@ -26,6 +28,12 @@ useBackHandler(() => {
 function edit() {
   emit('close')
   openScreen({ name: 'edit', record: props.record })
+}
+
+function toInput() {
+  copyToInput(props.record.content)
+  showNotice(t('menu.inInput'))
+  shown.value = false
 }
 
 async function remove() {
@@ -76,6 +84,14 @@ function onDragEnd(event: PointerEvent) {
             </button>
             <button class="round-btn" type="button" :aria-label="t('sheet.locate')" :title="t('sheet.locate')" @click="locateEntry(record.entry_id)">
               <AppIcon name="locate" :size="20" />
+            </button>
+            <button class="round-btn" type="button" :disabled="!textOf(record.content)" :aria-label="t('menu.copy')" :title="t('menu.copy')"
+              @click="copyText(record.content)">
+              <AppIcon name="copy" :size="20" />
+            </button>
+            <button class="round-btn" type="button" :disabled="!textOf(record.content)" :aria-label="t('menu.toInput')" :title="t('menu.toInput')"
+              @click="toInput">
+              <AppIcon name="toInput" :size="20" />
             </button>
             <button class="round-btn" type="button" :aria-label="t('sheet.edit')" :title="t('sheet.edit')" style="color: var(--accent)" @click="edit">
               <AppIcon name="edit" :size="20" />

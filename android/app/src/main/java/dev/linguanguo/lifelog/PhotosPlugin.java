@@ -371,7 +371,7 @@ public class PhotosPlugin extends Plugin {
     public void upload(PluginCall call) {
         String url = call.getString("url");
         Map<String, String> headers = headers(call);
-        getBridge().execute(() -> {
+        WebDavHttpPlugin.NETWORK.execute(() -> {
             try {
                 File file = mediaFile(call);
                 String type = headers.get("Content-Type");
@@ -392,7 +392,7 @@ public class PhotosPlugin extends Plugin {
     public void download(PluginCall call) {
         String url = call.getString("url");
         Map<String, String> headers = headers(call);
-        getBridge().execute(() -> {
+        WebDavHttpPlugin.NETWORK.execute(() -> {
             File partial = null;
             try {
                 File file = mediaFile(call);

@@ -61,7 +61,7 @@ async function capture(browser: Browser, theme: Theme) {
   })
 
   flow('Record', 'The main log is a chat-style stream: oldest at the top, newest above the composer, grouped by day. '
-    + 'Type (or dictate with the keyboard) and send; the time is taken when sent. Long entries are clamped to three lines. '
+    + 'Type (or dictate with the keyboard) and send; the time is taken when sent. Long entries are clamped to six lines. '
     + 'Entries from the last hour show seconds on a small line under the time (the column keeps its width); while the '
     + 'newest entry is one of them, the time since it counts up under it (the rest between two sets).')
   await shot('Empty log', 'First launch.')
@@ -80,7 +80,7 @@ async function capture(browser: Browser, theme: Theme) {
   await page.getByRole('textbox', { name: '新记录' }).fill('')
 
   flow('Entry details', 'Tap an entry for a half-screen sheet with the full text. Icons stacked bottom-right: '
-    + 'full screen, edit, delete. Full screen expands the same sheet in place (the icons stay); the first icon, '
+    + 'full screen, ⌖, copy, copy to input, edit, delete. Full screen expands the same sheet in place (the icons stay); the first icon, '
     + 'back, or dragging the handle down collapses it. Drag the handle up to expand, down to close.')
   await entry('早上想到').click()
   await shot('Half-screen sheet', 'Tap outside, back, or drag down to close.')
@@ -94,7 +94,7 @@ async function capture(browser: Browser, theme: Theme) {
   await page.locator('.scrim').click({ position: { x: 10, y: 10 } })
   await expect(sheet).toBeHidden()
 
-  flow('Edit', 'Editing is only reachable from the details sheet. Save is explicit and keeps the original time; '
+  flow('Edit', 'Editing opens from the details sheet or the long-press menu. Save is explicit and keeps the original time; '
     + 'the previous text moves to the trash. Leaving with unsaved changes asks first.')
   await entry('同样重量，8 词').click()
   await sheet.getByRole('button', { name: '编辑' }).click()
@@ -130,6 +130,10 @@ async function capture(browser: Browser, theme: Theme) {
   await page.getByRole('button', { name: '发送' }).click()
   await expect(entry('早上去江边').locator('.strip img')).toHaveCount(3)
   await shot('Entry with photos', 'Logged at the first photo’s time (07:30), so it sits before 08:12.')
+  await choose(page, '从相册选择', [{ name: 'IMG_now.jpg', buffer: await jpeg(page, '#c9b27f', new Date()) }])
+  await page.getByRole('button', { name: '发送' }).click()
+  await expect(page.locator('main .entry').last().locator('.strip img')).toHaveCount(1)
+  await shot('Entry with photos only', 'The time stays at the entry’s top, level with the photo’s top edge.')
   await entry('早上去江边').locator('.strip .thumb').nth(1).click()
   await expect(page.locator('.entry-line')).toContainText('早上去江边')
   await shot('Viewer from the list', 'Tapping a thumbnail opens the viewer on it, over every photo in the log: swipe on into '
@@ -180,7 +184,7 @@ async function capture(browser: Browser, theme: Theme) {
 
   flow('Entry menu', 'Long-press an entry: a menu opens next to it (below, or above when there is no room). 复制 copies '
     + 'the text; 复制到输入框 puts it in the composer, after anything already typed, to change and send as a new entry; '
-    + '删除 moves the entry to the trash at once; 多选 starts selecting: tap more entries, delete moves them all to the trash.')
+    + '编辑 opens the editor, 全屏查看 the details sheet at full screen, ⌖ marks the entry in the timeline; 删除 moves the entry to the trash at once; 多选 starts selecting: tap more entries, delete moves them all to the trash.')
   const box = (await entry('开始练胸').boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
@@ -193,11 +197,15 @@ async function capture(browser: Browser, theme: Theme) {
   await page.getByRole('button', { name: /^删除 2 条/ }).click()
 
   flow('Search', 'The search icon in the header. Plain substring match (LIKE) over current entries, grouped by day, '
-    + 'with matches highlighted; tap a result for the details sheet.')
+    + 'with matches highlighted; tap a result for the details sheet, long-press for the entry menu (no 多选).')
   await page.getByRole('button', { name: '搜索' }).click()
   await page.getByRole('searchbox', { name: '搜索记录' }).fill('卧推')
   await expect(page.locator('.result mark').first()).toBeVisible()
   await shot('Results', '')
+  await page.locator('.result').first().click({ button: 'right' })
+  await shot('Menu on a result', '⌖ leaves search and marks the entry in the timeline.')
+  await page.mouse.click(8, 8)
+  await expect(page.getByRole('menu')).toHaveCount(0)
   await back().click()
 
   flow('Settings', 'Tap “LifeLog ›” in the header. Sections in order: language, trash, sync, about (version, author).')

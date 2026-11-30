@@ -5,7 +5,7 @@ import { forgetPhotoUrl, photoUrl } from '../media/photos'
 import { t } from '../i18n'
 import AppIcon from './AppIcon.vue'
 
-// A photo copy, loaded (and downloaded from the server if needed) once it scrolls into view.
+// A photo copy, loaded (and downloaded from the server if needed) shortly before it scrolls into view.
 const props = defineProps<{ photo: PhotoRef; fit?: 'cover' | 'contain' }>()
 const el = ref<HTMLElement>()
 const src = ref<string | null>(null)
@@ -53,7 +53,8 @@ onMounted(() => {
       observer?.disconnect()
       void load()
     }
-  }, { rootMargin: '200px' })
+  // The margin only reaches past a scrolling list's edges when that list is the root.
+  }, { root: el.value!.closest('.scroll'), rootMargin: '1200px' })
   observer.observe(el.value!)
 })
 onUnmounted(() => observer?.disconnect())

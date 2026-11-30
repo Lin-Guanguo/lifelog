@@ -24,13 +24,20 @@ function leave() {
 }
 useBackHandler(leave)
 
+// Until the entry is saved, more taps on send must not save it again.
+let sending = false
 async function send() {
-  if (!canSend.value) return
-  const earlier = draft.time !== null
-  const id = await db().add(content.value, draft.time ?? undefined)
-  clearDraft()
-  closeScreen()
-  sent(id, earlier)
+  if (!canSend.value || sending) return
+  sending = true
+  try {
+    const earlier = draft.time !== null
+    const id = await db().add(content.value, draft.time ?? undefined)
+    clearDraft()
+    closeScreen()
+    sent(id, earlier)
+  } finally {
+    sending = false
+  }
 }
 
 async function add(source: PhotoSource) {

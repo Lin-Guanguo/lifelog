@@ -33,6 +33,7 @@ export default {
   'menu.toInput': 'Copy to input',
   'menu.select': 'Select',
   'menu.copied': 'Copied',
+  'menu.inInput': 'Copied to input',
 
   'sheet.label': 'Entry details',
   'sheet.fullscreen': 'Full screen',

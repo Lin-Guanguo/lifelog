@@ -4,12 +4,12 @@ import { useBackHandler } from '../back'
 import { t } from '../i18n'
 import AppIcon from './AppIcon.vue'
 
-export type EntryAction = 'copy' | 'input' | 'delete' | 'select'
+export type EntryAction = 'copy' | 'input' | 'edit' | 'expand' | 'locate' | 'delete' | 'select'
 
 const GAP = 8 // from the entry and from the screen's edges
 
 // Opened by a long press on an entry: `x` is where the finger is, `top` and `bottom` the entry's edges on screen.
-const props = defineProps<{ x: number; top: number; bottom: number; hasText: boolean }>()
+const props = defineProps<{ x: number; top: number; bottom: number; hasText: boolean; canSelect?: boolean }>()
 const emit = defineEmits<{ pick: [action: EntryAction]; close: [] }>()
 // The menu fades out before the parent unmounts it (emit on after-leave).
 const shown = ref(true)
@@ -56,10 +56,19 @@ onMounted(() => {
         <button type="button" role="menuitem" :disabled="!hasText" @mousedown.prevent @click="pick('input')">
           <AppIcon name="toInput" :size="20" />{{ t('menu.toInput') }}
         </button>
+        <button type="button" role="menuitem" @mousedown.prevent @click="pick('edit')">
+          <AppIcon name="edit" :size="20" />{{ t('sheet.edit') }}
+        </button>
+        <button type="button" role="menuitem" @mousedown.prevent @click="pick('expand')">
+          <AppIcon name="expand" :size="20" />{{ t('sheet.fullscreen') }}
+        </button>
+        <button type="button" role="menuitem" @mousedown.prevent @click="pick('locate')">
+          <AppIcon name="locate" :size="20" />{{ t('sheet.locate') }}
+        </button>
         <button class="danger-text" type="button" role="menuitem" @mousedown.prevent @click="pick('delete')">
           <AppIcon name="trash" :size="20" />{{ t('common.delete') }}
         </button>
-        <button type="button" role="menuitem" @mousedown.prevent @click="pick('select')">
+        <button v-if="canSelect" type="button" role="menuitem" @mousedown.prevent @click="pick('select')">
           <AppIcon name="select" :size="20" />{{ t('menu.select') }}
         </button>
       </div>

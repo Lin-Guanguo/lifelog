@@ -145,7 +145,7 @@ JavaScript or have to fit in memory.
 
 ## Screens
 
-- **Main**: chat-style stream, oldest at top, newest at the bottom above the composer; grouped by day; long text clamped to 3 lines.
+- **Main**: chat-style stream, oldest at top, newest at the bottom above the composer; grouped by day; long text clamped to 6 lines.
   The list holds a window of the log, read from the database in pages (200 entries at first; within three screens of
   an edge, 100 more are read there; past 500 the far edge is dropped, keeping the view steady). More than about two screens from the newest entries, a round ↓ button at the bottom
   left jumps back to them; sending an entry (at the current time) goes back to them too,
@@ -159,14 +159,15 @@ JavaScript or have to fit in memory.
   Entries with photos show up to four thumbnails ("+N" for the rest); tapping one opens the photo viewer on it, over
   every photo in the log in timeline order (swiping continues into other entries); the entry's first line shows above
   the time, and tapping it opens the entry's sheet over the viewer. Tapping elsewhere on an entry opens the sheet.
-  - Tap: half-screen sheet with the full text and four icons stacked bottom-right (full screen, ⌖ show in timeline,
-    edit, delete with confirmation). The same sheet opens from search results and from the photo viewer's entry line
+  - Tap: half-screen sheet with the full text and six icons stacked bottom-right (full screen, ⌖ show in timeline,
+    copy, copy to input, edit, delete with confirmation). The same sheet opens from search results and from the photo viewer's entry line
     (over the viewer). Full screen expands the sheet in place, keeping the icons; the first icon or back collapses it.
     Dragging the handle up expands, down collapses or closes.
   - Long-press: a menu next to the entry (below it, or above when there is no room), each item an icon and a label:
     复制 (the text to the clipboard), 复制到输入框 (the text into the composer, after anything already typed, to change
-    and send as a new entry), 删除 (to the trash at once, no confirmation), 多选 (multi-select: tap more rows; delete
-    moves them to the trash). Photo lines are not copied; an entry with photos only has the two copy items disabled.
+    and send as a new entry), 编辑 (the editor), 全屏查看 (the sheet, already expanded), 在时间线中定位 (⌖), 删除 (to the
+    trash at once, no confirmation), 多选 (multi-select: tap more rows; delete moves them to the trash). Search results
+    open the same menu, without 多选. Photo lines are not copied; an entry with photos only has the two copy items disabled.
   - "LifeLog ›" opens Settings; the search icon opens Search.
   - Composer: the input, then camera / gallery / entry time on the left and 排版 (layout) on the right; photos wait in a
     tray above the input, a chosen time shows as a chip.

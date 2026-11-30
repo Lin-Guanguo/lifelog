@@ -32,6 +32,7 @@ export default {
   'menu.toInput': '复制到输入框',
   'menu.select': '多选',
   'menu.copied': '已复制',
+  'menu.inInput': '已复制到输入框',
 
   'sheet.label': '记录详情',
   'sheet.fullscreen': '全屏查看',

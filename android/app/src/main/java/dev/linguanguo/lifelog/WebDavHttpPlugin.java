@@ -9,6 +9,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import okhttp3.OkHttpClient;
 
@@ -21,6 +23,10 @@ public class WebDavHttpPlugin extends Plugin {
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
         .build();
+
+    // Capacitor runs every plugin call (database, preferences, photos) on one thread: a request waiting on a slow
+    // network there would hold up the whole app, so requests get threads of their own (a few: photos load in parallel).
+    static final ExecutorService NETWORK = Executors.newFixedThreadPool(4);
 
     @PluginMethod
     public void request(PluginCall call) {
@@ -39,7 +45,7 @@ public class WebDavHttpPlugin extends Plugin {
         String body = call.getString("body");
         byte[] bytes = body != null ? Base64.decode(body, Base64.NO_WRAP) : null;
 
-        getBridge().execute(() -> {
+        NETWORK.execute(() -> {
             try {
                 WebDavHttp.Result result = WebDavHttp.execute(client, method, url, headers, bytes);
                 JSObject resultHeaders = new JSObject();

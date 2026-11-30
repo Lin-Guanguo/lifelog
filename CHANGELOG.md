@@ -3,6 +3,19 @@
 Each release's notes come from its section here (the release workflow requires one) and are shown in the app's
 update dialog.
 
+## 0.4.12
+
+- Fix: on a slow network, a sync could hold up the whole app, and taps made meanwhile went through later all at once
+  (the same entry sent several times). Network requests no longer block saving, and send ignores further taps until
+  the entry is saved.
+- Photos in the list start loading before they scroll into view.
+- Long text in the list shows up to 6 lines (was 3).
+- An entry's time always sits at its top, also when the entry is only photos.
+- The long-press menu and the details sheet offer the same actions: the menu adds 编辑, 全屏查看 and 在时间线中定位;
+  the sheet adds 复制 and 复制到输入框. Search results open the menu on a long press too.
+- The page no longer zooms with a pinch or double tap; only the photo viewer zooms.
+- Fix: the list could end a little above its bottom when its height changed twice in quick succession (the keyboard closing).
+
 ## 0.4.11
 
 - The sync chip at the top of the main screen shows only the state (已同步 / 待同步 / 同步中 / 同步失败), without the

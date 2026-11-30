@@ -37,7 +37,7 @@ test('v1 acceptance flow', async ({ page }) => {
   const long = '很长的一条记录。'.repeat(30)
   await send(page, long)
   const clamp = await entry(page, '很长的一条记录').locator('.text').evaluate((el) => getComputedStyle(el).webkitLineClamp)
-  expect(clamp).toBe('3')
+  expect(clamp).toBe('6')
 
   // Tap opens the sheet with the full text; it expands to full screen in place and collapses back
   await entry(page, '很长的一条记录').click()
@@ -98,7 +98,7 @@ test('v1 acceptance flow', async ({ page }) => {
   const composer = page.getByRole('textbox', { name: '新记录' })
   const menu = page.getByRole('menu', { name: '记录操作' })
   await longPress(page, '卧推，60 公斤')
-  await expect(menu.getByRole('menuitem')).toHaveText(['复制', '复制到输入框', '删除', '多选'])
+  await expect(menu.getByRole('menuitem')).toHaveText(['复制', '复制到输入框', '编辑', '全屏查看', '在时间线中定位', '删除', '多选'])
   await page.mouse.click(8, 8)
   await expect(menu).toHaveCount(0)
   // The system's long press (a contextmenu event) opens it without waiting for the timer
@@ -119,6 +119,17 @@ test('v1 acceptance flow', async ({ page }) => {
   await menu.getByRole('menuitem', { name: '复制', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('已复制')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('卧推，60 公斤，10 次')
+  // Full screen: the sheet, already expanded; edit: the editor
+  await longPress(page, '卧推，60 公斤')
+  await menu.getByRole('menuitem', { name: '全屏查看' }).click()
+  await expect(sheet).toHaveClass(/expanded/)
+  await sheet.getByRole('button', { name: '退出全屏' }).click()
+  await page.locator('.scrim').click({ position: { x: 10, y: 10 } })
+  await expect(sheet).toBeHidden()
+  await longPress(page, '卧推，60 公斤')
+  await menu.getByRole('menuitem', { name: '编辑' }).click()
+  await expect(page.getByRole('textbox', { name: '内容' })).toHaveValue('卧推，60 公斤，10 次')
+  await back(page).click()
   // Delete: straight to the trash
   await send(page, '记错了')
   // Under the newest entry: the time since it, while it shows seconds
@@ -142,7 +153,21 @@ test('v1 acceptance flow', async ({ page }) => {
   await page.getByRole('searchbox', { name: '搜索记录' }).fill('卧推')
   await expect(page.getByText('1 条匹配')).toBeVisible()
   await expect(page.locator('.result mark')).toHaveText('卧推')
-  await back(page).click()
+  // A long press on a result opens the same menu, without multi-select; the sheet copies into the composer too
+  await page.locator('.result').click({ button: 'right' })
+  await expect(menu.getByRole('menuitem')).toHaveText(['复制', '复制到输入框', '编辑', '全屏查看', '在时间线中定位', '删除'])
+  await page.mouse.click(8, 8)
+  await expect(menu).toHaveCount(0)
+  await page.locator('.result').click()
+  await sheet.getByRole('button', { name: '复制到输入框' }).click()
+  await expect(page.getByRole('status')).toHaveText('已复制到输入框')
+  await expect(sheet).toBeHidden()
+  await page.locator('.result').click({ button: 'right' })
+  await menu.getByRole('menuitem', { name: '在时间线中定位' }).click()
+  await expect(page.getByRole('searchbox', { name: '搜索记录' })).toHaveCount(0)
+  await expect(page.locator('main .entry.located')).toContainText('上斜卧推 20 公斤')
+  await expect(composer).toHaveValue('上斜卧推 20 公斤')
+  await composer.fill('')
 
   // Settings → trash
   await page.getByRole('button', { name: 'LifeLog，打开设置' }).click()

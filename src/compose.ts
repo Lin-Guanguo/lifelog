@@ -1,5 +1,6 @@
+import { Clipboard } from '@capacitor/clipboard'
 import { reactive, ref } from 'vue'
-import { takenAt, type PhotoRef } from './media/content'
+import { takenAt, textOf, type PhotoRef } from './media/content'
 import { addPhotos, type PhotoSource } from './media/photos'
 import { t } from './i18n'
 
@@ -36,6 +37,18 @@ export function showNotice(message: string): void {
   notice.value = message
   window.clearTimeout(noticeTimer)
   noticeTimer = window.setTimeout(() => { notice.value = '' }, 3000)
+}
+
+// An entry's text (photo lines are not copied) to the clipboard.
+export async function copyText(content: string): Promise<void> {
+  await Clipboard.write({ string: textOf(content) })
+  showNotice(t('menu.copied'))
+}
+
+// An entry's text into the composer, after what is already typed, so nothing is lost.
+export function copyToInput(content: string): void {
+  const text = textOf(content)
+  draft.text = draft.text ? `${draft.text}\n${text}` : text
 }
 
 // Imports photos; failures become a notice. Resolves to the photos added (possibly none).

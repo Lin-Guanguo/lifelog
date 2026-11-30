@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Clipboard } from '@capacitor/clipboard'
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { pushBackHandler } from '../back'
-import { chooseTime, clearDraft, draft, importPhotos, isOld, offerPhotoTimes, showNotice } from '../compose'
+import { chooseTime, clearDraft, copyText, copyToInput, draft, importPhotos, isOld, offerPhotoTimes, showNotice } from '../compose'
 import type { LogRecord } from '../data/records'
 import { groupByDay, logTime, secondsOf, timeOf } from '../format'
 import { t } from '../i18n'
@@ -24,7 +23,7 @@ const MOVE_TOLERANCE_PX = 10
 
 const composer = ref<HTMLTextAreaElement>()
 const list = ref<HTMLElement>()
-const sheetRecord = ref<LogRecord>()
+const sheetRecord = ref<{ record: LogRecord; expanded?: boolean }>()
 const selected = ref(new Set<number>())
 const selecting = computed(() => selected.value.size > 0)
 // The list holds a window of the log, read in pages (timeline.ts); scrolling near an edge reads the next page there.
@@ -105,22 +104,24 @@ function onContextMenu(event: Event, record: LogRecord) {
 
 async function onMenu(action: EntryAction) {
   const record = menu.value!.record
-  const text = textOf(record.content)
   if (action === 'select') toggle(record)
+  else if (action === 'edit') openScreen({ name: 'edit', record })
+  else if (action === 'expand') sheetRecord.value = { record, expanded: true }
+  else if (action === 'locate') await locate(record.entry_id)
   else if (action === 'delete') {
     await db().trashEntries([record.entry_id])
     logChanged()
-  } else if (action === 'copy') {
-    await Clipboard.write({ string: text })
-    showNotice(t('menu.copied'))
-  } else {
-    // After what is already typed, so nothing is lost; the cursor ends up after it.
-    draft.text = draft.text ? `${draft.text}\n${text}` : text
-    composer.value?.focus()
-    await nextTick()
-    resizeComposer()
+  } else if (action === 'copy') await copyText(record.content)
+  else {
+    copyToInput(record.content)
+    composer.value?.focus() // the cursor ends up after the text
   }
 }
+// Also when a sheet copies an entry into the composer.
+watch(() => draft.text, async () => {
+  await nextTick()
+  resizeComposer()
+})
 
 function onPointerMove(event: PointerEvent) {
   if (Math.hypot(event.clientX - pressOrigin.x, event.clientY - pressOrigin.y) > MOVE_TOLERANCE_PX) {
@@ -138,7 +139,7 @@ function onClick(record: LogRecord) {
     return
   }
   if (selecting.value) toggle(record)
-  else sheetRecord.value = record
+  else sheetRecord.value = { record }
 }
 
 // Tapping a thumbnail opens the viewer on it, over every photo in the window (oldest first), so swiping goes on into
@@ -246,15 +247,18 @@ const farFromLatest = ref(false)
 // At its bottom, the list stays there when its height changes (the keyboard or the system bars' insets coming and
 // going, the composer growing): otherwise the composer would cover the last lines.
 let atBottom = true
+let listHeight = 0 // as the resize observer last saw it
 function updatePosition() {
   const el = list.value
   if (!el) return
   const below = el.scrollHeight - el.scrollTop - el.clientHeight
   farFromLatest.value = win.value.newer || below > JUMP_PX
-  atBottom = below < 2
+  // A resize the observer has not seen yet (scroll events run before it) must not count as having left the bottom.
+  if (el.clientHeight === listHeight) atBottom = below < 2
 }
 const listResized = new ResizeObserver(() => {
   if (atBottom) list.value?.scrollTo({ top: list.value.scrollHeight })
+  listHeight = list.value?.clientHeight ?? 0
   updatePosition() // a list that grew may have reached its bottom: the keyboard closing resizes it twice
 })
 onMounted(() => listResized.observe(list.value!))
@@ -305,14 +309,21 @@ async function scrollToBottom() {
 const canSend = computed(() => draft.text.trim() !== '' || draft.photos.length > 0)
 
 // The text first, then the photos as one group; at the chosen time if one was set.
+// The draft is cleared once it is saved: until then, more taps on send must not save it again.
+let sending = false
 async function send() {
-  if (!canSend.value) return
-  const earlier = draft.time !== null
-  const id = await db().add(composeContent(draft.text.trim(), draft.photos), draft.time ?? undefined)
-  clearDraft()
-  await nextTick()
-  resizeComposer()
-  sent(id, earlier)
+  if (!canSend.value || sending) return
+  sending = true
+  try {
+    const earlier = draft.time !== null
+    const id = await db().add(composeContent(draft.text.trim(), draft.photos), draft.time ?? undefined)
+    clearDraft()
+    await nextTick()
+    resizeComposer()
+    sent(id, earlier)
+  } finally {
+    sending = false
+  }
 }
 
 async function addPhotos(source: PhotoSource) {
@@ -423,11 +434,11 @@ onMounted(async () => {
       </div>
     </div>
 
-    <EntryMenu v-if="menu" :x="menu.x" :top="menu.top" :bottom="menu.bottom" :has-text="textOf(menu.record.content) !== ''"
+    <EntryMenu v-if="menu" :x="menu.x" :top="menu.top" :bottom="menu.bottom" :has-text="textOf(menu.record.content) !== ''" can-select
       @pick="onMenu" @close="menu = undefined" />
-    <EntrySheet v-if="sheetRecord" :record="sheetRecord" @close="sheetRecord = undefined" />
+    <EntrySheet v-if="sheetRecord" :record="sheetRecord.record" :start-expanded="sheetRecord.expanded" @close="sheetRecord = undefined" />
     <PhotoViewer v-if="viewer !== undefined" :photos="photoIndex.photos" :entries="photoIndex.entries" :start="viewer"
-      @close="viewer = undefined" @entry="(record) => (sheetRecord = record)" />
+      @close="viewer = undefined" @entry="(record) => (sheetRecord = { record })" />
   </div>
 </template>
 
