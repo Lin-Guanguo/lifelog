@@ -235,9 +235,10 @@ const save = () => act(async (p) => {
             @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
             <div class="zoom" :class="{ animate: zoom.animate }"
               :style="i === index ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` } : undefined">
+              <!-- The preview stays under the original, which takes a moment to decode: nothing goes black meanwhile. -->
+              <MediaImage :photo="p" fit="contain" />
               <img v-if="full.has(p.file)" class="original" :src="full.get(p.file)" :alt="t('photo.alt')" draggable="false"
                 @load="loading = null" @error="loading = null">
-              <MediaImage v-else :photo="p" fit="contain" />
             </div>
           </div>
         </div>
@@ -300,7 +301,7 @@ const save = () => act(async (p) => {
 .zoom { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: 0 0; will-change: transform; }
 .zoom.animate { transition: transform .2s var(--ease); }
 .zoom .media { width: 100%; height: 100%; background: transparent; }
-.zoom .original { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.zoom .original { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .caption { display: flex; flex-direction: column; gap: 2px; padding: 10px 18px 6px; }
 .caption b { font-size: 14px; font-weight: 600; }
 .entry-line { align-self: flex-start; max-width: 100%; display: flex; align-items: center; gap: 2px; margin: 0 0 4px; padding: 0;

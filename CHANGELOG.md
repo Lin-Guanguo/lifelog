@@ -3,6 +3,11 @@
 Each release's notes come from its section here (the release workflow requires one) and are shown in the app's
 update dialog.
 
+## 0.4.13
+
+- Fix: zooming into a photo (or tapping 原图) showed black for a moment while the original loaded. The photo now
+  stays on screen and sharpens once the original is ready.
+
 ## 0.4.12
 
 - Fix: on a slow network, a sync could hold up the whole app, and taps made meanwhile went through later all at once

@@ -89,6 +89,8 @@ test('photos: add, choose the time, lay out, view, sync', async ({ page, browser
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(current.locator('.zoom')).toHaveAttribute('style', /scale\(2\.5\)/)
   await expect(current.locator('img.original')).toHaveCount(1)
+  // The preview stays underneath, so the photo does not go black while the original decodes.
+  await expect(current.locator('.media img')).toHaveCount(1)
   await expect(viewer.getByRole('button', { name: '查看原图' })).toContainText('已是原图')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
